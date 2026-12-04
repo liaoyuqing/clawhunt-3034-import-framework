@@ -1,0 +1,34 @@
+PASS server_version_major postgresql=16.16
+PASS alembic_head version_num=0001
+PASS table_set found=['import_batch', 'import_change_log', 'import_issue', 'import_row']
+PASS columns_import_batch count=24
+PASS unified_columns_import_batch count=7
+PASS columns_import_row count=15
+PASS unified_columns_import_row count=7
+PASS columns_import_issue count=12
+PASS unified_columns_import_issue count=7
+PASS columns_import_change_log count=14
+PASS unified_columns_import_change_log count=7
+PASS index_ix_import_batch_org_source_sha table=import_batch
+PASS index_ix_import_row_batch_row_no table=import_row
+PASS index_ix_import_change_log_target table=import_change_log
+PASS enum_type_count values={'import_batch_status': 11, 'import_change_op': 2, 'import_issue_severity': 2, 'import_row_action': 4, 'import_source_type': 5}
+PASS foreign_keys found=['fk_import_change_log_batch_id', 'fk_import_issue_row_id', 'fk_import_row_batch_id']
+PASS reject_short_sha256 sqlstate=23514
+PASS reject_uppercase_sha256 sqlstate=23514
+PASS reject_negative_counts sqlstate=23514
+PASS reject_issues_beyond_total_rows sqlstate=23514
+PASS reject_rollback_deadline_before_commit sqlstate=23514
+PASS reject_duplicate_row_no sqlstate=23505
+PASS reject_zero_row_no sqlstate=23514
+PASS reject_issue_for_unknown_row sqlstate=23503
+PASS reject_change_log_update_without_before sqlstate=23514
+PASS reject_duplicate_change_seq sqlstate=23505
+PASS reject_insert_with_before_snapshot sqlstate=23514
+PASS reject_zero_change_seq sqlstate=23514
+PASS soft_delete_hides_only_live_rows live_before=1 live_after=0 total=1
+PASS soft_delete_restore live=1
+CHECKS=18
+REFUSAL_PROBES=12
+LIVE_CHECK=OK failures=0
+EXIT=0
