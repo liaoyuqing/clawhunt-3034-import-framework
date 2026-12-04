@@ -16,10 +16,18 @@ INFO  [alembic.runtime.migration] Will assume transactional DDL.
 INFO  [alembic.runtime.migration] Running downgrade 0001 -> , import framework: batch, row, issue and change log tables
 EXIT=0
 
+$ sql: count import_* tables and the five enum types after downgrade
+TABLES=0 ENUM_TYPES=0
+EXIT=0
+
 $ alembic upgrade head
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.
 INFO  [alembic.runtime.migration] Running upgrade  -> 0001, import framework: batch, row, issue and change log tables
+EXIT=0
+
+$ sql: count import_* tables and the five enum types after re-upgrade
+TABLES=4 ENUM_TYPES=5
 EXIT=0
 
 $ alembic current
