@@ -23,10 +23,10 @@ pytest_exit=1
 offline_exit=0
   OFFLINE_CHECK=OK problems=0
 pytest_exit=1
-  E       AssertionError: assert '17' == '16'
+  E       AssertionError: assert '18' == '17'
   E         
-  E         - 16
-  E         + 17
+  E         - 17
+  E         + 18
   FAILED tests/test_offline_check.py::test_script_exits_zero_and_prints_totals
 
 === unified-column-dropped  (mutated app/db/base.py)

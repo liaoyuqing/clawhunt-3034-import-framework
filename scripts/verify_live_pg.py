@@ -102,6 +102,13 @@ def probe(connection, label: str, statement: str, params: dict | None = None) ->
 
 
 def main() -> int:
+    if not os.environ.get("IMPORT_DATABASE_URL"):
+        print(
+            "SKIP verify_live_pg: IMPORT_DATABASE_URL is not set; live checks were skipped. "
+            "Offline self-check (scripts/offline_check.py) and the unit tests do not need it."
+        )
+        print("LIVE_CHECK=SKIPPED")
+        return 0
     engine = get_engine()
     with engine.connect() as connection:
         with connection.begin():

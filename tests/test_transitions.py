@@ -1,4 +1,4 @@
-"""Batch status machine: eleven states, sixteen legal moves, everything else refused."""
+"""Batch status machine: eleven states, seventeen legal moves, everything else refused."""
 
 from __future__ import annotations
 
@@ -32,6 +32,7 @@ LEGAL_PAIRS = [
     (BatchStatus.dry_run_failed, BatchStatus.cancelled),
     (BatchStatus.committing, BatchStatus.committed),
     (BatchStatus.committing, BatchStatus.partially_failed),
+    (BatchStatus.committing, BatchStatus.cancelled),
     (BatchStatus.committed, BatchStatus.rolling_back),
     (BatchStatus.partially_failed, BatchStatus.rolling_back),
     (BatchStatus.rolling_back, BatchStatus.rolled_back),
@@ -55,6 +56,8 @@ ILLEGAL_PAIRS = [
     (BatchStatus.cancelled, BatchStatus.parsed),
     (BatchStatus.rollback_partial, BatchStatus.rolled_back),
     (BatchStatus.partially_failed, BatchStatus.committed),
+    (BatchStatus.committing, BatchStatus.uploaded),
+    (BatchStatus.committing, BatchStatus.dry_run_ready),
 ]
 
 
@@ -91,13 +94,13 @@ def test_transition_table_covers_every_state() -> None:
     assert set(LEGAL_TRANSITIONS) == set(BatchStatus)
 
 
-def test_legal_transition_count_is_sixteen() -> None:
-    assert len(TRANSITION_PAIRS) == 16
+def test_legal_transition_count_is_seventeen() -> None:
+    assert len(TRANSITION_PAIRS) == 17
     assert set(TRANSITION_PAIRS) == set(LEGAL_PAIRS)
 
 
-def test_illegal_pair_count_is_105() -> None:
-    assert len(illegal_pairs()) == 121 - 16
+def test_illegal_pair_count_is_104() -> None:
+    assert len(illegal_pairs()) == 121 - 17
 
 
 @pytest.mark.parametrize(("source", "target"), LEGAL_PAIRS)

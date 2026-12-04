@@ -56,7 +56,7 @@ LEGAL_TRANSITIONS: Final[Mapping[BatchStatus, frozenset[BatchStatus]]] = Mapping
         S.parsed: frozenset({S.dry_run_ready, S.dry_run_failed, S.cancelled}),
         S.dry_run_ready: frozenset({S.committing, S.cancelled}),
         S.dry_run_failed: frozenset({S.parsed, S.cancelled}),
-        S.committing: frozenset({S.committed, S.partially_failed}),
+        S.committing: frozenset({S.committed, S.partially_failed, S.cancelled}),
         S.committed: frozenset({S.rolling_back}),
         S.partially_failed: frozenset({S.rolling_back}),
         S.rolling_back: frozenset({S.rolled_back, S.rollback_partial}),
@@ -100,7 +100,7 @@ def is_terminal(current: BatchStatus) -> bool:
 
 
 def illegal_pairs() -> tuple[tuple[BatchStatus, BatchStatus], ...]:
-    """Every same-or-different pair absent from the legal table (121 - 16 = 105)."""
+    """Every same-or-different pair absent from the legal table (121 - 17 = 104)."""
     legal = set(TRANSITION_PAIRS)
     return tuple(
         (source, target)

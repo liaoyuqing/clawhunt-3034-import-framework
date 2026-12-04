@@ -11,11 +11,15 @@
 
 ```bash
 python -m pip install -r requirements.txt
+```
+
+离线部分（1.2 自检、1.3 单元测试）不需要数据库，也不需要 `IMPORT_DATABASE_URL`：根目录 `pyproject.toml` 已声明 `pythonpath = ["."]` 与 `testpaths = ["tests"]`，在仓库根直接 `python -m pytest` 即可导入 `app` 包。只有迁移（1.1）和连库核验（1.4）需要 PostgreSQL 16，连接串只从环境变量读取：
+
+```bash
 export IMPORT_DATABASE_URL='postgresql+psycopg://<user>:<password>@<host>:<port>/<database>'
 ```
 
-`alembic.ini` 里没有连接串，`migrations/env.py` 只从 `IMPORT_DATABASE_URL` 取值；变量缺失时直接报错退出，不会回落到任何默认地址。
-
+`alembic.ini` 里没有连接串，`migrations/env.py` 只从 `IMPORT_DATABASE_URL` 取值；变量缺失时直接报错退出，不会回落到任何默认地址。`scripts/verify_live_pg.py` 在变量缺失时打印 `SKIP verify_live_pg: IMPORT_DATABASE_URL is not set` 与 `LIVE_CHECK=SKIPPED`，以 0 退出（跳过），不会假装通过。
 ### 1.1 迁移（空库）
 
 ```bash
@@ -76,7 +80,7 @@ select count(*) from information_schema.tables
 python scripts/offline_check.py
 ```
 
-该脚本只做两件事：导入模型元数据、用 `ast` 解析 `migrations/versions/*.py`（不导入、不执行），然后比对表集合、每张表的列集合、索引名与列组合、枚举取值、状态机可达性与迁移的 downgrade 完整性。没有数据库、没有网络、没有凭据也能跑；任何一项对不上就退出码 1。
+该脚本只做两件事：导入模型元数据、用 `ast` 解析 `migrations/versions/*.py`（不导入、不执行），然后比对表集合、每张表的列集合、索引名与列组合、枚举取值、状态机可达性与迁移的 downgrade 完整性。没有数据库、没有网络、没有凭据（不需要 `IMPORT_DATABASE_URL`）也能跑；任何一项对不上就退出码 1。
 
 实测输出：
 
@@ -87,8 +91,8 @@ INDEXES=10
 REQUIRED_INDEXES=4
 ENUM_TYPES=5
 ENUM_VALUES=24
-LEGAL_TRANSITIONS=16
-ILLEGAL_PAIRS=105
+LEGAL_TRANSITIONS=17
+ILLEGAL_PAIRS=104
 TERMINAL_STATES=2
 REACHABLE_STATES=11
 MIGRATION_REVISION=0001
@@ -104,10 +108,10 @@ python -m pytest
 ```
 
 ```text
-185 passed
+191 passed
 ```
 
-测试按文件分组：`tests/test_transitions.py`（状态机，含 16 条合法迁移逐条断言、15 条非法迁移逐条断言、11 个自环、终态、可达性）、`tests/test_models.py`（表/列/索引/外键/枚举/JSONB/可空性/CHECK 约束）、`tests/test_soft_delete.py`（软删除标记、幂等、恢复、过滤谓词）、`tests/test_migration_offline.py`（迁移文件反向完整性）、`tests/test_offline_check.py`（自检脚本退出码与计数，并注入一处破坏确认它会失败）、`tests/test_readme_er.py`（把 README 的 ER 图与模型元数据逐项比对：4 个实体名、3 条外键关系、RESTRICT 标注、每个实体的列都必须在图里出现）。
+测试按文件分组：`tests/test_transitions.py`（状态机，含 17 条合法迁移逐条断言（含 committing → cancelled）、17 条非法迁移逐条断言、11 个自环、终态、可达性）、`tests/test_models.py`（表/列/索引/外键/枚举/JSONB/可空性/CHECK 约束）、`tests/test_soft_delete.py`（软删除标记、幂等、恢复、过滤谓词）、`tests/test_migration_offline.py`（迁移文件反向完整性）、`tests/test_offline_check.py`（自检脚本退出码与计数，并注入一处破坏确认它会失败）、`tests/test_readme_er.py`（把 README 的 ER 图与模型元数据逐项比对：4 个实体名、3 条外键关系、RESTRICT 标注、每个实体的列都必须在图里出现）。全部用例离线运行，不连库、不需要 `IMPORT_DATABASE_URL`。
 
 ### 1.4 连库核验（可选）
 
@@ -212,7 +216,7 @@ LIVE_CHECK=OK failures=0
 
 11 个状态：uploaded、parsed、dry_run_ready、dry_run_failed、committing、committed、partially_failed、rolling_back、rolled_back、rollback_partial、cancelled。
 
-合法迁移共 16 条，写在 `app/db/transitions.py` 的 `LEGAL_TRANSITIONS`（`MappingProxyType`，运行期不可改）：
+合法迁移共 17 条，写在 `app/db/transitions.py` 的 `LEGAL_TRANSITIONS`（`MappingProxyType`，运行期不可改）：
 
 | 当前状态 | 可迁移到 |
 | --- | --- |
@@ -220,7 +224,7 @@ LIVE_CHECK=OK failures=0
 | parsed | dry_run_ready、dry_run_failed、cancelled |
 | dry_run_ready | committing、cancelled |
 | dry_run_failed | parsed、cancelled |
-| committing | committed、partially_failed |
+| committing | committed、partially_failed、cancelled |
 | committed | rolling_back |
 | partially_failed | rolling_back |
 | rolling_back | rolled_back、rollback_partial |
@@ -228,7 +232,7 @@ LIVE_CHECK=OK failures=0
 | rolled_back | （终态，无出边） |
 | cancelled | （终态，无出边） |
 
-校验函数：`validate_transition(current, target)` 合法时返回 target，非法时抛 `InvalidTransition`（`code = "invalid_transition"`，并带 `current`、`target`、`allowed` 三个属性及 `as_dict()`，接口层可据此直接回 409）；`can_transition()` 返回布尔；`next_states()` 返回下一步集合；模型上的 `ImportBatch.transition_to(target)` 先校验再改状态，并按目标状态打时间戳（dry_run_at / committed_at + rollback_deadline / rolled_back_at）。同状态迁移一律视为非法（没有自环），共 121 - 16 = 105 个非法组合。
+校验函数：`validate_transition(current, target)` 合法时返回 target，非法时抛 `InvalidTransition`（`code = "invalid_transition"`，并带 `current`、`target`、`allowed` 三个属性及 `as_dict()`，接口层可据此直接回 409）；`can_transition()` 返回布尔；`next_states()` 返回下一步集合；模型上的 `ImportBatch.transition_to(target)` 先校验再改状态，并按目标状态打时间戳（dry_run_at / committed_at + rollback_deadline / rolled_back_at）。committing 不是终态：落定前中止可以迁移到 cancelled。同状态迁移一律视为非法（没有自环），共 121 - 17 = 104 个非法组合（含 11 个自环）。
 
 ## 4. ER 图
 
@@ -298,6 +302,8 @@ erDiagram
     }
 ```
 
+三处外键均为 ON DELETE RESTRICT；删除走 `deleted_at` 软删除，物理删除被数据库拦截。
+
 关系共三条，全部 `ON DELETE RESTRICT`：import_row.batch_id -> import_batch.id；import_issue.row_id -> import_row.id；import_change_log.batch_id -> import_batch.id。四张表统一走 `deleted_at` 软删除；物理删除仍有子行的批次会被外键拦下（SQLSTATE 23503），不会静默级联删数据。
 
 ## 5. 代码结构
@@ -311,7 +317,8 @@ app/db/session.py         engine/session 工厂，URL 只从 IMPORT_DATABASE_URL
 migrations/versions/      0001 Import 框架初始迁移（含 downgrade 与枚举类型清理）
 scripts/offline_check.py  离线自检（模型元数据 + ast 解析迁移文件）
 scripts/verify_live_pg.py 连库核验与 13 条拒绝探针
-tests/                    185 条用例，全部不连库
+pyproject.toml            pytest 配置：pythonpath = ["."]、testpaths = ["tests"]
+tests/                    191 条用例，全部不连库、不需要 IMPORT_DATABASE_URL
 ```
 
 ## 6. 软删除约定
