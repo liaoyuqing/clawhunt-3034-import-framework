@@ -73,6 +73,7 @@ def test_upgrade_creates_the_required_indexes() -> None:
     created = _calls("upgrade", "create_index")
     assert "ix_import_batch_org_source_sha" in created
     assert "ix_import_row_batch_row_no" in created
+    assert "ix_import_row_target" in created
     assert "ix_import_change_log_target" in created
     assert len(created) == 10
 

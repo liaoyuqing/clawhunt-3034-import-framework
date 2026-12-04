@@ -23,7 +23,7 @@ class ImportIssue(ImportBase):
 
     row_id: Mapped[uuid.UUID] = mapped_column(
         PgUUID(as_uuid=True),
-        ForeignKey("import_row.id", name="fk_import_issue_row_id", ondelete="CASCADE"),
+        ForeignKey("import_row.id", name="fk_import_issue_row_id", ondelete="RESTRICT"),
         nullable=False,
     )
     field: Mapped[str | None] = mapped_column(String(128), nullable=True)

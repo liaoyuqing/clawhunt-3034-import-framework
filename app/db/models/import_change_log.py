@@ -32,7 +32,7 @@ class ImportChangeLog(ImportBase):
         ForeignKey(
             "import_batch.id",
             name="fk_import_change_log_batch_id",
-            ondelete="CASCADE",
+            ondelete="RESTRICT",
         ),
         nullable=True,
     )

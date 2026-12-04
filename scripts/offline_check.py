@@ -50,6 +50,7 @@ MIGRATION_DIR = REPO_ROOT / "migrations" / "versions"
 REQUIRED_INDEXES: dict[str, tuple[str, ...]] = {
     "ix_import_batch_org_source_sha": ("org_id", "source_type", "file_sha256"),
     "ix_import_row_batch_row_no": ("batch_id", "row_no"),
+    "ix_import_row_target": ("target_table", "target_id"),
     "ix_import_change_log_target": ("target_table", "target_id"),
 }
 

@@ -1,8 +1,8 @@
 """import framework: batch, row, issue and change log tables
 
 Creates the four staging tables of the historical-data import framework, the
-five PostgreSQL enum types they use, and the three composite indexes required by
-the specification. `downgrade()` restores an empty schema, including the enum
+five PostgreSQL enum types they use, and the composite indexes required by the
+specification. `downgrade()` restores an empty schema, including the enum
 types, so that upgrade -> downgrade -> upgrade can run repeatedly on the same
 database.
 
@@ -203,7 +203,7 @@ def upgrade() -> None:
             ["batch_id"],
             ["import_batch.id"],
             name="fk_import_row_batch_id",
-            ondelete="CASCADE",
+            ondelete="RESTRICT",
         ),
         sa.PrimaryKeyConstraint("id", name="pk_import_row"),
     )
@@ -249,7 +249,7 @@ def upgrade() -> None:
             ["row_id"],
             ["import_row.id"],
             name="fk_import_issue_row_id",
-            ondelete="CASCADE",
+            ondelete="RESTRICT",
         ),
         sa.PrimaryKeyConstraint("id", name="pk_import_issue"),
     )
@@ -300,7 +300,7 @@ def upgrade() -> None:
             ["batch_id"],
             ["import_batch.id"],
             name="fk_import_change_log_batch_id",
-            ondelete="CASCADE",
+            ondelete="RESTRICT",
         ),
         sa.PrimaryKeyConstraint("id", name="pk_import_change_log"),
     )

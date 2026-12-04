@@ -15,6 +15,10 @@ RELATION = re.compile(
     r"^\s{4}([a-z_]+)\s+\|\|--o\{\s+([a-z_]+)\s*:\s*\"([^\"]+)\"\s*$", re.M
 )
 COLUMN_ROW = re.compile(r"^\s{8}\w+\s+(\w+)", re.M)
+INDEX_ROW = re.compile(
+    r"^\|\s*(ix_import_[a-z0-9_]+)\s*\|\s*([a-z_]+)\s*\|\s*\(([^)]*)\)\s*\|\s*(是|否)\s*\|\s*([^|]+?)\s*\|\s*$",
+    re.M,
+)
 
 
 def _diagram() -> str:
@@ -48,11 +52,36 @@ def test_relations_match_foreign_keys() -> None:
     assert len(relations) == 3
 
 
-def test_relations_declare_cascade() -> None:
+def test_relations_declare_restrict() -> None:
     labels = [label for _, _, label in RELATION.findall(_diagram())]
     assert len(labels) == 3
     for label in labels:
-        assert "CASCADE" in label
+        assert "RESTRICT" in label
+        assert "CASCADE" not in label
+
+
+def test_readme_index_table_matches_the_models() -> None:
+    raw_rows = INDEX_ROW.findall(README.read_text(encoding="utf-8"))
+    assert len(raw_rows) == 10, raw_rows
+    listed = {
+        name: (table, tuple(part.strip() for part in columns.split(",")), unique == "是", where)
+        for name, table, columns, unique, where in raw_rows
+    }
+    expected = {
+        index.name: (
+            table_name,
+            tuple(column.name for column in index.columns),
+            bool(index.unique),
+            "无",
+        )
+        for table_name in MODEL_TABLES
+        for index in ImportBatch.metadata.tables[table_name].indexes
+    }
+    assert listed == expected
+    assert listed["ix_import_row_target"][:2] == (
+        "import_row",
+        ("target_table", "target_id"),
+    )
 
 
 @pytest.mark.parametrize("table", sorted(MODEL_TABLES))

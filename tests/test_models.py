@@ -94,6 +94,7 @@ def test_primary_key_is_single_uuid(model: type) -> None:
             False,
         ),
         ("ix_import_row_batch_row_no", "import_row", ("batch_id", "row_no"), True),
+        ("ix_import_row_target", "import_row", ("target_table", "target_id"), False),
         (
             "ix_import_change_log_target",
             "import_change_log",
@@ -115,9 +116,9 @@ def test_required_index_exists(
 @pytest.mark.parametrize(
     ("child_table", "column", "parent_table", "ondelete"),
     [
-        ("import_row", "batch_id", "import_batch", "CASCADE"),
-        ("import_issue", "row_id", "import_row", "CASCADE"),
-        ("import_change_log", "batch_id", "import_batch", "CASCADE"),
+        ("import_row", "batch_id", "import_batch", "RESTRICT"),
+        ("import_issue", "row_id", "import_row", "RESTRICT"),
+        ("import_change_log", "batch_id", "import_batch", "RESTRICT"),
     ],
 )
 def test_foreign_keys_point_at_the_right_table(

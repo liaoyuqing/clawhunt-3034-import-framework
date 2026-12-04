@@ -25,7 +25,7 @@ class ImportRow(ImportBase):
 
     batch_id: Mapped[uuid.UUID] = mapped_column(
         PgUUID(as_uuid=True),
-        ForeignKey("import_batch.id", name="fk_import_row_batch_id", ondelete="CASCADE"),
+        ForeignKey("import_batch.id", name="fk_import_row_batch_id", ondelete="RESTRICT"),
         nullable=False,
     )
     row_no: Mapped[int] = mapped_column(Integer, nullable=False)

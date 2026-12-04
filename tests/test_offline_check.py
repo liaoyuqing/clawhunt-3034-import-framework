@@ -27,7 +27,7 @@ def test_script_exits_zero_and_prints_totals() -> None:
     assert lines["TABLES"] == "4"
     assert lines["COLUMNS"] == "65"
     assert lines["INDEXES"] == "10"
-    assert lines["REQUIRED_INDEXES"] == "3"
+    assert lines["REQUIRED_INDEXES"] == "4"
     assert lines["ENUM_TYPES"] == "5"
     assert lines["ENUM_VALUES"] == "24"
     assert lines["LEGAL_TRANSITIONS"] == "16"

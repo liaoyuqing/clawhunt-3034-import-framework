@@ -4,15 +4,11 @@
 === index-removed  (mutated migrations/versions/0001_import_framework_tables.py)
 offline_exit=1
   FAIL 0001_import_framework_tables.py: downgrade drops 10 indexes but upgrade created 9
-  FAIL 0001_import_framework_tables.py: required index ix_import_row_batch_row_no not created
+  FAIL 0001_import_framework_tables.py: required index ix_import_row_target not created
   OFFLINE_CHECK=FAIL problems=2
 pytest_exit=1
-  E       AssertionError: assert 'ix_import_row_batch_row_no' in ['ix_import_batch_org_source_sha', 'ix_import_batch_source_sha', 'ix_import_batch_status', 'ix_import_row_row_hash', 'ix_import_row_target', 'ix_import_issue_code', ...]
-  E       AssertionError: assert ['ix_import_b...ue_code', ...] == ['ix_import_b...ue_code', ...]
-  E         
-  E         At index 7 diff: 'ix_import_row_row_hash' != 'ix_import_row_batch_row_no'
-  E         Right contains one more item: 'ix_import_row_target'
-  E         Use -v to get more diff
+  E       AssertionError: assert 'ix_import_row_target' in ['ix_import_batch_org_source_sha', 'ix_import_batch_source_sha', 'ix_import_batch_status', 'ix_import_row_batch_row_no', 'ix_import_row_row_hash', 'ix_import_issue_code', ...]
+  FAILED tests/test_migration_offline.py::test_upgrade_creates_the_required_indexes
 
 === downgrade-keeps-enum-types  (mutated migrations/versions/0001_import_framework_tables.py)
 offline_exit=1
@@ -21,10 +17,7 @@ offline_exit=1
 pytest_exit=1
   E       assert 0 == 1
   E        +  where 0 = len([])
-  E       AssertionError: TABLES=4
-  E         COLUMNS=65
-  E         INDEXES=10
-  E         REQUIRED_INDEXES=3
+  FAILED tests/test_migration_offline.py::test_downgrade_drops_the_enum_types
 
 === illegal-transition-added  (mutated app/db/transitions.py)
 offline_exit=0
@@ -34,8 +27,26 @@ pytest_exit=1
   E         
   E         - 16
   E         + 17
-  E       AssertionError: assert 17 == 16
-  E        +  where 17 = len(((<BatchStatus.committed: 'committed'>, <BatchStatus.rolling_back: 'rolling_back'>), (<BatchStatus.committed: 'committ...Status.cancelled: 'cancelled'>), (<BatchStatus.dry_run_failed: 'dry_run_failed'>, <BatchStatus.parsed: 'parsed'>), ...))
+  FAILED tests/test_offline_check.py::test_script_exits_zero_and_prints_totals
+
+=== unified-column-dropped  (mutated app/db/base.py)
+offline_exit=1
+  FAIL import_batch misses unified columns ['deleted_at']
+  FAIL import_row misses unified columns ['deleted_at']
+  FAIL import_issue misses unified columns ['deleted_at']
+  FAIL import_change_log misses unified columns ['deleted_at']
+  FAIL 0001_import_framework_tables.py: import_batch columns differ, missing [], extra ['deleted_at']
+  FAIL 0001_import_framework_tables.py: import_row columns differ, missing [], extra ['deleted_at']
+  FAIL 0001_import_framework_tables.py: import_issue columns differ, missing [], extra ['deleted_at']
+  FAIL 0001_import_framework_tables.py: import_change_log columns differ, missing [], extra ['deleted_at']
+  OFFLINE_CHECK=FAIL problems=8
+pytest_exit=1
+  E               AssertionError: assert {'committed_a..._run_at', ...} == {'committed_a...r_count', ...}
+  E                 
+  E                 Extra items in the left set:
+  E                 'deleted_at'
+  E                 Use -v to get more diff
+  FAILED tests/test_migration_offline.py::test_migration_columns_match_the_models[import_batch]
 
 === er-entity-renamed  (mutated README.md)
 offline_exit=0
@@ -47,17 +58,3 @@ pytest_exit=1
   E         'import_issue_typo'
   E         Extra items in the right set:
   E         'import_issue'
-
-=== unified-column-dropped  (mutated app/db/base.py)
-offline_exit=1
-  FAIL import_batch misses unified columns ['deleted_at']
-  FAIL import_row misses unified columns ['deleted_at']
-  FAIL import_issue misses unified columns ['deleted_at']
-  FAIL import_change_log misses unified columns ['deleted_at']
-pytest_exit=1
-  E               AssertionError: assert {'committed_a..._run_at', ...} == {'committed_a...r_count', ...}
-  E                 
-  E                 Extra items in the left set:
-  E                 'deleted_at'
-  E                 Use -v to get more diff
-  E               AssertionError: assert {'action', 'b...eted_at', ...} == {'action', 'b...y', 'id', ...}

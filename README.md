@@ -84,7 +84,7 @@ python scripts/offline_check.py
 TABLES=4
 COLUMNS=65
 INDEXES=10
-REQUIRED_INDEXES=3
+REQUIRED_INDEXES=4
 ENUM_TYPES=5
 ENUM_VALUES=24
 LEGAL_TRANSITIONS=16
@@ -104,10 +104,10 @@ python -m pytest
 ```
 
 ```text
-183 passed
+185 passed
 ```
 
-测试按文件分组：`tests/test_transitions.py`（状态机，含 16 条合法迁移逐条断言、15 条非法迁移逐条断言、11 个自环、终态、可达性）、`tests/test_models.py`（表/列/索引/外键/枚举/JSONB/可空性/CHECK 约束）、`tests/test_soft_delete.py`（软删除标记、幂等、恢复、过滤谓词）、`tests/test_migration_offline.py`（迁移文件反向完整性）、`tests/test_offline_check.py`（自检脚本退出码与计数，并注入一处破坏确认它会失败）、`tests/test_readme_er.py`（把 README 的 ER 图与模型元数据逐项比对：4 个实体名、3 条外键关系、级联标注、每个实体的列都必须在图里出现）。
+测试按文件分组：`tests/test_transitions.py`（状态机，含 16 条合法迁移逐条断言、15 条非法迁移逐条断言、11 个自环、终态、可达性）、`tests/test_models.py`（表/列/索引/外键/枚举/JSONB/可空性/CHECK 约束）、`tests/test_soft_delete.py`（软删除标记、幂等、恢复、过滤谓词）、`tests/test_migration_offline.py`（迁移文件反向完整性）、`tests/test_offline_check.py`（自检脚本退出码与计数，并注入一处破坏确认它会失败）、`tests/test_readme_er.py`（把 README 的 ER 图与模型元数据逐项比对：4 个实体名、3 条外键关系、RESTRICT 标注、每个实体的列都必须在图里出现）。
 
 ### 1.4 连库核验（可选）
 
@@ -115,11 +115,11 @@ python -m pytest
 python scripts/verify_live_pg.py
 ```
 
-脚本先核对 `server_version` 主版本为 16、`alembic_version` 为 `0001`、四张表的列集合与模型一致、三个必需索引存在、五个枚举类型的取值个数、三个外键的级联行为，然后跑 12 条「必须被拒绝」的反向探针（错误 sha256、负计数、序号重复、未知行号外键等）。所有写入都在一个最后回滚的事务里，库不留数据；任何一条探针被放行就退出码 1。近期一次实测：
+脚本先核对 `server_version` 主版本为 16、`alembic_version` 为 `0001`、四张表的列集合与模型一致、四个必需索引存在、五个枚举类型的取值个数、三个外键的删除策略（RESTRICT，硬删仍有子行的批次会直接报错），然后跑 13 条「必须被拒绝」的反向探针（错误 sha256、负计数、序号重复、未知行号外键、硬删仍有子行的批次等）。所有写入都在一个最后回滚的事务里，库不留数据；任何一条探针被放行就退出码 1。近期一次实测：
 
 ```text
-CHECKS=18
-REFUSAL_PROBES=12
+CHECKS=19
+REFUSAL_PROBES=13
 LIVE_CHECK=OK failures=0
 ```
 
@@ -132,7 +132,7 @@ LIVE_CHECK=OK failures=0
 | `docs/checks/alembic-cycle.txt` | upgrade / check / downgrade / 再 upgrade / current 五条命令与各自的 EXIT 行 | AC1、AC2 |
 | `docs/checks/offline-check.txt` | 离线自检的 13 行计数与 `OFFLINE_CHECK=OK problems=0` | AC1、AC2、AC3 |
 | `docs/checks/pytest.txt` | 单元测试末行与 EXIT=0 | AC3 |
-| `docs/checks/live-check.txt` | 连库核验的 18 条 PASS 与 12 条拒绝探针 | AC1、AC3 |
+| `docs/checks/live-check.txt` | 连库核验的 19 条 PASS 与 13 条拒绝探针 | AC1、AC3 |
 | `docs/checks/reverse-controls.txt` | 五处故意破坏（少建索引、downgrade 不清枚举、多一条非法迁移、少一个统一字段、ER 图实体名写错）后自检与测试的报错原文 | AC1、AC3、AC4 |
 
 ## 2. 表结构
@@ -158,7 +158,7 @@ LIVE_CHECK=OK failures=0
 
 | 字段 | 类型 | 可空 | 说明 |
 | --- | --- | --- | --- |
-| batch_id | UUID | 否 | 外键 -> import_batch.id，ON DELETE CASCADE |
+| batch_id | UUID | 否 | 外键 -> import_batch.id，ON DELETE RESTRICT |
 | row_no | integer | 否 | 从 1 开始，CHECK 约束 row_no >= 1 |
 | raw_payload | jsonb | 否 | 原始行快照 |
 | cleaned_payload | jsonb | 是 | 清洗后的行 |
@@ -171,7 +171,7 @@ LIVE_CHECK=OK failures=0
 
 | 字段 | 类型 | 可空 | 说明 |
 | --- | --- | --- | --- |
-| row_id | UUID | 否 | 外键 -> import_row.id，ON DELETE CASCADE |
+| row_id | UUID | 否 | 外键 -> import_row.id，ON DELETE RESTRICT |
 | field | varchar(128) | 是 | 出问题的字段名；整行级问题为空 |
 | severity | import_issue_severity 枚举 | 否 | error / warning；只有 error 阻断提交 |
 | code | varchar(64) | 否 | 稳定错误码，便于前端映射文案 |
@@ -181,7 +181,7 @@ LIVE_CHECK=OK failures=0
 
 | 字段 | 类型 | 可空 | 说明 |
 | --- | --- | --- | --- |
-| batch_id | UUID | 是 | 外键 -> import_batch.id，ON DELETE CASCADE；非导入来源的变更可为空 |
+| batch_id | UUID | 是 | 外键 -> import_batch.id，ON DELETE RESTRICT；非导入来源的变更可为空 |
 | target_table | varchar(64) | 否 | 被写入的业务表 |
 | target_id | UUID | 否 | 被写入的业务行 |
 | op | import_change_op 枚举 | 否 | insert / update |
@@ -193,20 +193,20 @@ LIVE_CHECK=OK failures=0
 
 ### 2.5 索引
 
-| 索引名 | 表 | 列 | 唯一 |
-| --- | --- | --- | --- |
-| ix_import_batch_org_source_sha | import_batch | (org_id, source_type, file_sha256) | 否 |
-| ix_import_batch_source_sha | import_batch | (source_type, file_sha256) | 否 |
-| ix_import_batch_status | import_batch | (status) | 否 |
-| ix_import_row_batch_row_no | import_row | (batch_id, row_no) | 是 |
-| ix_import_row_target | import_row | (target_table, target_id) | 否 |
-| ix_import_row_row_hash | import_row | (row_hash) | 否 |
-| ix_import_issue_row_severity | import_issue | (row_id, severity) | 否 |
-| ix_import_issue_code | import_issue | (code) | 否 |
-| ix_import_change_log_target | import_change_log | (target_table, target_id) | 否 |
-| ix_import_change_log_batch_seq | import_change_log | (batch_id, seq) | 是 |
+| 索引名 | 表 | 列（按顺序） | 唯一 | WHERE 谓词 |
+| --- | --- | --- | --- | --- |
+| ix_import_batch_org_source_sha | import_batch | (org_id, source_type, file_sha256) | 否 | 无 |
+| ix_import_batch_source_sha | import_batch | (source_type, file_sha256) | 否 | 无 |
+| ix_import_batch_status | import_batch | (status) | 否 | 无 |
+| ix_import_row_batch_row_no | import_row | (batch_id, row_no) | 是 | 无 |
+| ix_import_row_target | import_row | (target_table, target_id) | 否 | 无 |
+| ix_import_row_row_hash | import_row | (row_hash) | 否 | 无 |
+| ix_import_issue_row_severity | import_issue | (row_id, severity) | 否 | 无 |
+| ix_import_issue_code | import_issue | (code) | 否 | 无 |
+| ix_import_change_log_target | import_change_log | (target_table, target_id) | 否 | 无 |
+| ix_import_change_log_batch_seq | import_change_log | (batch_id, seq) | 是 | 无 |
 
-需求点名的三组索引分别是 `(org_id, source_type, file_sha256)`、`(batch_id, row_no)`、`(target_table, target_id)`，均在上表前三行/中段；`(batch_id, row_no)` 取唯一，因为同一批次里行号重复意味着文件本身有问题，应在入口就拒绝。
+上表是全量清单（10 条），与模型元数据、迁移脚本逐条对应，`tests/test_readme_er.py` 会解析这张表与模型比对。需求点名的三组索引分别是 `(org_id, source_type, file_sha256)`、`(batch_id, row_no)`、`(target_table, target_id)`：前两组分别落在 `import_batch` 与 `import_row`，第三组在 `import_row` 与 `import_change_log` 上各建一条（暂存行的目标定位、变更日志的目标回溯各用一条）。`(batch_id, row_no)` 取唯一，因为同一批次里行号重复意味着文件本身有问题，应在入口就拒绝。全部 10 条都是普通 B-tree 索引，没有 WHERE 谓词（即没有部分索引）。
 
 ## 3. 批次状态机
 
@@ -234,9 +234,9 @@ LIVE_CHECK=OK failures=0
 
 ```mermaid
 erDiagram
-    import_batch ||--o{ import_row : "batch_id (CASCADE)"
-    import_batch ||--o{ import_change_log : "batch_id (CASCADE)"
-    import_row ||--o{ import_issue : "row_id (CASCADE)"
+    import_batch ||--o{ import_row : "batch_id (RESTRICT)"
+    import_batch ||--o{ import_change_log : "batch_id (RESTRICT)"
+    import_row ||--o{ import_issue : "row_id (RESTRICT)"
 
     import_batch {
         uuid id PK
@@ -298,7 +298,7 @@ erDiagram
     }
 ```
 
-关系共三条，全部 `ON DELETE CASCADE`：import_row.batch_id -> import_batch.id；import_issue.row_id -> import_row.id；import_change_log.batch_id -> import_batch.id。四张表各自独立带 `id` 与统一字段，因此删批次是显式的级联动作，而不是靠业务代码逐张清理。
+关系共三条，全部 `ON DELETE RESTRICT`：import_row.batch_id -> import_batch.id；import_issue.row_id -> import_row.id；import_change_log.batch_id -> import_batch.id。四张表统一走 `deleted_at` 软删除；物理删除仍有子行的批次会被外键拦下（SQLSTATE 23503），不会静默级联删数据。
 
 ## 5. 代码结构
 
@@ -310,8 +310,8 @@ app/db/models/            四张表的 ORM 模型与 CHECK 约束
 app/db/session.py         engine/session 工厂，URL 只从 IMPORT_DATABASE_URL 读取
 migrations/versions/      0001 Import 框架初始迁移（含 downgrade 与枚举类型清理）
 scripts/offline_check.py  离线自检（模型元数据 + ast 解析迁移文件）
-scripts/verify_live_pg.py 连库核验与 12 条拒绝探针
-tests/                    183 条用例，全部不连库
+scripts/verify_live_pg.py 连库核验与 13 条拒绝探针
+tests/                    185 条用例，全部不连库
 ```
 
 ## 6. 软删除约定
@@ -325,7 +325,7 @@ from app.db.models import ImportRow
 stmt = select(ImportRow).where(ImportRow.not_deleted())
 ```
 
-`import_issue` 等子表在批次物理删除时由外键级联清理；业务代码不应直接 `DELETE`，只改 `deleted_at`。
+子表通过外键指向父表，删除策略是 RESTRICT：业务代码只把 `deleted_at` 置位（软删除）；对仍有子行的批次做物理 `DELETE` 会被外键拦下，不会级联删除。
 
 ## 7. 对接约定
 

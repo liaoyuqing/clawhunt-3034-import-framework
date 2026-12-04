@@ -40,6 +40,7 @@ from app.db.session import get_engine  # noqa: E402
 REQUIRED_INDEXES = {
     "ix_import_batch_org_source_sha": ("import_batch", ("org_id", "source_type", "file_sha256")),
     "ix_import_row_batch_row_no": ("import_row", ("batch_id", "row_no")),
+    "ix_import_row_target": ("import_row", ("target_table", "target_id")),
     "ix_import_change_log_target": ("import_change_log", ("target_table", "target_id")),
 }
 
@@ -189,9 +190,9 @@ def main() -> int:
             ).fetchall()
             fk_map = {row[0]: row[1] for row in foreign_keys}
             expected_fks = {
-                "fk_import_row_batch_id": "c",
-                "fk_import_issue_row_id": "c",
-                "fk_import_change_log_batch_id": "c",
+                "fk_import_row_batch_id": "r",
+                "fk_import_issue_row_id": "r",
+                "fk_import_change_log_batch_id": "r",
             }
             check("foreign_keys", fk_map == expected_fks, f"found={sorted(fk_map)}")
 
@@ -211,6 +212,12 @@ def main() -> int:
             session.flush()
             row_id = seed_row.id
 
+            probe(
+                connection,
+                "reject_hard_delete_batch_with_children",
+                "delete from import_batch where id = :batch",
+                {"batch": batch_id},
+            )
             probe(
                 connection,
                 "reject_short_sha256",
