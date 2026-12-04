@@ -104,10 +104,10 @@ python -m pytest
 ```
 
 ```text
-175 passed
+183 passed
 ```
 
-测试按文件分组：`tests/test_transitions.py`（状态机，含 16 条合法迁移逐条断言、15 条非法迁移逐条断言、11 个自环、终态、可达性）、`tests/test_models.py`（表/列/索引/外键/枚举/JSONB/可空性/CHECK 约束）、`tests/test_soft_delete.py`（软删除标记、幂等、恢复、过滤谓词）、`tests/test_migration_offline.py`（迁移文件反向完整性）、`tests/test_offline_check.py`（自检脚本退出码与计数，并注入一处破坏确认它会失败）。
+测试按文件分组：`tests/test_transitions.py`（状态机，含 16 条合法迁移逐条断言、15 条非法迁移逐条断言、11 个自环、终态、可达性）、`tests/test_models.py`（表/列/索引/外键/枚举/JSONB/可空性/CHECK 约束）、`tests/test_soft_delete.py`（软删除标记、幂等、恢复、过滤谓词）、`tests/test_migration_offline.py`（迁移文件反向完整性）、`tests/test_offline_check.py`（自检脚本退出码与计数，并注入一处破坏确认它会失败）、`tests/test_readme_er.py`（把 README 的 ER 图与模型元数据逐项比对：4 个实体名、3 条外键关系、级联标注、每个实体的列都必须在图里出现）。
 
 ### 1.4 连库核验（可选）
 
@@ -133,7 +133,7 @@ LIVE_CHECK=OK failures=0
 | `docs/checks/offline-check.txt` | 离线自检的 13 行计数与 `OFFLINE_CHECK=OK problems=0` | AC1、AC2、AC3 |
 | `docs/checks/pytest.txt` | 单元测试末行与 EXIT=0 | AC3 |
 | `docs/checks/live-check.txt` | 连库核验的 18 条 PASS 与 12 条拒绝探针 | AC1、AC3 |
-| `docs/checks/reverse-controls.txt` | 四处故意破坏后自检与测试的报错原文 | AC1、AC3 |
+| `docs/checks/reverse-controls.txt` | 五处故意破坏（少建索引、downgrade 不清枚举、多一条非法迁移、少一个统一字段、ER 图实体名写错）后自检与测试的报错原文 | AC1、AC3、AC4 |
 
 ## 2. 表结构
 
@@ -311,7 +311,7 @@ app/db/session.py         engine/session 工厂，URL 只从 IMPORT_DATABASE_URL
 migrations/versions/      0001 Import 框架初始迁移（含 downgrade 与枚举类型清理）
 scripts/offline_check.py  离线自检（模型元数据 + ast 解析迁移文件）
 scripts/verify_live_pg.py 连库核验与 12 条拒绝探针
-tests/                    175 条用例，全部不连库
+tests/                    183 条用例，全部不连库
 ```
 
 ## 6. 软删除约定

@@ -1,4 +1,4 @@
-# 反向对照：四处故意破坏后，离线自检与单元测试必须失败
+# 反向对照：五处故意破坏后，离线自检与单元测试必须失败
 # 依次破坏 -> 跑 scripts/offline_check.py 与 pytest -> 恢复；本文件是原始输出
 
 === index-removed  (mutated migrations/versions/0001_import_framework_tables.py)
@@ -36,6 +36,17 @@ pytest_exit=1
   E         + 17
   E       AssertionError: assert 17 == 16
   E        +  where 17 = len(((<BatchStatus.committed: 'committed'>, <BatchStatus.rolling_back: 'rolling_back'>), (<BatchStatus.committed: 'committ...Status.cancelled: 'cancelled'>), (<BatchStatus.dry_run_failed: 'dry_run_failed'>, <BatchStatus.parsed: 'parsed'>), ...))
+
+=== er-entity-renamed  (mutated README.md)
+offline_exit=0
+  OFFLINE_CHECK=OK problems=0
+pytest_exit=1
+  E       AssertionError: assert {'import_batc... 'import_row'} == {'import_batc... 'import_row'}
+  E         
+  E         Extra items in the left set:
+  E         'import_issue_typo'
+  E         Extra items in the right set:
+  E         'import_issue'
 
 === unified-column-dropped  (mutated app/db/base.py)
 offline_exit=1
